@@ -70,6 +70,23 @@ The `cloudflared` service depends on the `sky` health check passing, so it start
 1. Open `https://<subdomain>.<domain>` in a browser — the app should load.
 1. Submit a location and confirm the star chart renders and the narrative text appears.
 
+## Update the cloudflared image
+
+`docker/docker-compose.yml` pins the tunnel sidecar to an explicit release tag (`cloudflare/cloudflared:2026.12.0`) instead of `:latest`. Compose does not re-pull `:latest` on `docker compose up`, and the container runs with `--no-autoupdate`, so a deployment left alone keeps whatever image it pulled first.
+
+Dependabot watches the `docker` ecosystem in `/docker` (`.github/dependabot.yml`) and opens a PR when Cloudflare publishes a new release. After merging it, move the server to the new image:
+
+```bash
+# Version the running container is actually on
+docker compose -f docker/docker-compose.yml --env-file .env exec cloudflared cloudflared --version
+
+# Pull the newly pinned image and recreate only the tunnel container
+docker compose -f docker/docker-compose.yml --env-file .env pull cloudflared
+docker compose -f docker/docker-compose.yml --env-file .env up -d cloudflared
+```
+
+Confirm the tunnel returns to **Healthy** in the Cloudflare Zero Trust dashboard and the app still loads.
+
 ## Remove
 
 1. Stop and remove the containers:
